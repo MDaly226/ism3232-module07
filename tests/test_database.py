@@ -123,3 +123,34 @@ def test_missing_job_cannot_receive_a_change_request(tmp_path):
     with pytest.raises(ValueError, match="Job not found"):
         database.add_change_request(db_file, "MISSING", 100000)
     assert database.waiting_requests(db_file) == []
+
+
+def test_jobs_by_status_counts_jobs(tmp_path):
+    db_file = make_db(tmp_path)
+    report = database.jobs_by_status(db_file)
+
+    assert report == [
+        {"job_status": "completed", "jobs": 3},
+        {"job_status": "in_progress", "jobs": 1},
+        {"job_status": "scheduled", "jobs": 1},
+    ]
+
+
+def test_set_contract_total(tmp_path):
+    db_file = make_db(tmp_path)
+
+    database.set_contract_total(db_file, "J1003", 1750000)
+
+    job = database.find_job(db_file, "J1003")
+
+    assert job["recorded_contract_total_cents"] == 1750000
+
+
+def test_set_contract_total_leaves_other_jobs_alone(tmp_path):
+    db_file = make_db(tmp_path)
+
+    database.set_contract_total(db_file, "J1003", 1750000)
+
+    job = database.find_job(db_file, "J1001")
+
+    assert job["recorded_contract_total_cents"] == 2200000

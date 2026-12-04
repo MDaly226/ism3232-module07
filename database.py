@@ -164,3 +164,35 @@ def reject_request(db_file, number):
 def all_jobs(db_file):
     """List all jobs for the terminal demonstration."""
     return query_all(db_file, "SELECT * FROM jobs ORDER BY job_id")
+
+
+def jobs_by_status(db_file):
+    """Return how many jobs have each status."""
+    sql = (
+        "SELECT job_status, COUNT(*) AS jobs "
+        "FROM jobs "
+        "GROUP BY job_status "
+        "ORDER BY job_status"
+    )
+    return query_all(db_file, sql)
+
+
+def set_contract_total(db_file, job_id, total_cents):
+    """Update the recorded contract total for a job."""
+    if type(total_cents) is not int or total_cents < 0:
+        raise ValueError("Contract total must be a nonnegative integer in cents.")
+
+    change(
+        db_file,
+        "UPDATE jobs SET recorded_contract_total_cents = ? WHERE job_id = ?",
+        (total_cents, job_id),
+    )
+
+
+def job_ids(db_file):
+    """Return the job IDs available for staff selection."""
+    rows = query_all(
+        db_file,
+        "SELECT job_id FROM jobs ORDER BY job_id",
+    )
+    return [row["job_id"] for row in rows]
